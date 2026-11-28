@@ -297,7 +297,7 @@ Draw = Drawing(CTX)
 
 Mouse = Mouse(canvas)
 lightpoint = Vec2(Mouse.pos[0], Mouse.pos[1])
-lines = ((Vec2(0, 0), Vec2(0, HT)), (Vec2(0, HT), Vec2(WD, HT)), (Vec2(WD, HT), Vec2(WD, 0)), (Vec2(WD, 0), Vec2(0, 0)), (Vec2(100, 100), Vec2(100, HT-100)))
+lines = ((Vec2(0, 0), Vec2(0, HT)), (Vec2(0, HT), Vec2(WD, HT)), (Vec2(WD, HT), Vec2(WD, 0)), (Vec2(WD, 0), Vec2(0, 0)), (Vec2(100, 100), Vec2(100, HT-100)), (Vec2(100, HT-100), Vec2(WD/2, HT/2)), (Vec2(WD/2, HT/2), Vec2(100, 100)))
 
 def s_r_inter(p1, d1, p2, d2):
     # p2+d2 are for the ray
@@ -316,7 +316,7 @@ def s_r_inter(p1, d1, p2, d2):
 
 
 def closest_inter(p, d):
-    inter_p = lightpoint, WD*1000
+    inter_p = p, WD*1000
     for line in lines:
         dir = (line[1]-line[0])
         inter = s_r_inter(line[0], dir, p, d)
@@ -327,27 +327,46 @@ def closest_inter(p, d):
     return inter_p[0]
 
 
+def shadow(p, color):
+    inters = []
+    for (p1, p2) in lines:
+        d = p1-p
+        inter = closest_inter(p, d)
+        angle = math.atan2(d.y, d.x)
+        inters.append((inter, angle%(2*math.pi)))
+        d = Vec2(math.cos(angle+0.0001), math.sin((angle+0.0001)%(2*math.pi)))
+        inter = closest_inter(p, d)
+        inters.append((inter, (angle+0.0001)%(2*math.pi)))
+        d = Vec2(math.cos(angle-0.0001), math.sin((angle-0.0001)%(2*math.pi)))
+        inter = closest_inter(p, d)
+        inters.append((inter, (angle-0.0001)%(2*math.pi)))
+        inter = closest_inter(p, d)
+        angle = math.atan2(d.y, d.x)
+        inters.append((inter, angle%(2*math.pi)))
+        d = Vec2(math.cos(angle+0.0001), math.sin((angle+0.0001)%(2*math.pi)))
+        inter = closest_inter(p, d)
+        inters.append((inter, (angle+0.0001)%(2*math.pi)))
+        d = Vec2(math.cos(angle-0.0001), math.sin((angle-0.0001)%(2*math.pi)))
+        inter = closest_inter(p, d)
+        inters.append((inter, (angle-0.0001)%(2*math.pi)))
+    #sort by angle
+    inters.sort(key=lambda x: x[1])
+    only_inter = [i[0] for i in inters]
+    Draw.polygon(only_inter, color)
+
+
 
 def draw():
     Draw.rect(0, 0, WD, HT, color="black")
     #Draw.circle(lightpoint.x, lightpoint.y, 2, color="white", filled=True)
+    inters = []
+    shadow(lightpoint, "#fff")
+    #shadow(lightpoint+Vec2(2, 0), "#fff4")
+    #shadow(lightpoint-Vec2(2, 0), "#fff4")
+    #shadow(lightpoint+Vec2(0, 2), "#fff4")
+    #shadow(lightpoint-Vec2(0, 2), "#fff4")
     for line in lines:
         Draw.line(line[0].x, line[0].y, line[1].x, line[1].y, color="white")
-    inters = []
-    for (p1, p2) in lines:
-        d = p1-lightpoint#Vec2(math.cos(math.pi*i/25), math.sin(math.pi*i/25))#(lightpoint-Vec2(WD/2, HT/2))
-        inter = closest_inter(lightpoint, d)
-        inters.append(inter)
-        Draw.line(inter.x, inter.y, lightpoint.x, lightpoint.y, color="red")
-        d = p2-lightpoint#Vec2(math.cos(math.pi*i/25), math.sin(math.pi*i/25))#(lightpoint-Vec2(WD/2, HT/2))
-        inter = closest_inter(lightpoint, d)
-        inters.append(inter)
-        Draw.line(inter.x, inter.y, lightpoint.x, lightpoint.y, color="red")
-        #Draw.circle(inter.x, inter.y, 5, color="red", filled=True)
-        #console.log(f"{inter.x}, {inter.y}")
-        #Draw.circle(WD/2, HT/2, 5, color="#0f0", filled=True)
-    #sort by angle
-    #Draw.polygon(inters, "#f66")
   
 def update(t):
     global lightpoint
