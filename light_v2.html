@@ -1,0 +1,365 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/brython@3.13.2/brython.min.js" crossorigin="anonymous"></script>
+<script> typeof __BRYTHON__ === "undefined" && document.write("<script src=\"brython.min.js\">\x3C/script>")</script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/brython@3.13.2/brython_stdlib.js" crossorigin="anonymous"></script>
+<script> typeof __BRYTHON__.use_VFS === "undefined" && document.write("<script src=\"brython_stdlib.js\">\x3C/script>")</script>
+
+
+<script type="text/javascript">
+function __brython_pre_then_code() {
+  brython({debug:1, ids:["brythonpre"]});
+}
+</script>
+</head>
+
+<body onload="__brython_pre_then_code()">
+<meta name="viewport" 
+      content="width=device-width, initial-scale=1.0" />
+
+<style>
+html, body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    margin: 0;
+    background-color: #887ecb;
+
+    .canvas-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    canvas {
+        background-color: #000000;
+        max-width: 100%;
+        max-height: 100%;
+    }
+}
+</style>
+
+<div class="canvas-container">
+    <canvas id="canvas" width="1000" height="1000"></canvas>
+</div>
+<script type="text/python" id="brythonpre">
+from browser import document, window
+
+import sys
+class __ErrorReporter:
+    def __init__(self):
+        self.errdiv = None
+    def write(self, msg):
+        if self.errdiv is None:
+            self.errdiv = document.createElement("div")
+            self.errdiv.style = "white-space: pre-wrap; font-family: monospace; color:red"
+            document.body.insertBefore(self.errdiv, document.body.firstChild)
+        self.errdiv.textContent += ("\n" + msg)
+sys.stderr = __ErrorReporter()
+
+# Load sound resouces
+window.SOUNDS = {}
+
+# Load image resources
+window.IMAGES = {}
+
+# Load other file resources (css, fonts, etc.) as data URLs
+window.RESOURCES = {}
+
+# Load modules - use runPythonSource as it is synchronous
+for module in ['__pwe_Vec2', '__pwe_Mouse', '__pwe_drawing']:
+    __BRYTHON__.runPythonSource(document[module].text, module.replace('__pwe_', ''))
+
+# Now run main code
+window.brython({'debug': 1, 'ids': ["pythoncode"]})
+</script>
+
+<script type="text/python" id="__pwe_Vec2">
+import math
+from browser import document, window, aio
+
+
+class Vec2:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+    
+    def norm(self):
+        return math.sqrt(self.x**2 + self.y**2)
+    
+    def normalize(self):
+        n = self.norm()
+        if n != 0:
+            return Vec2(self.x/n, self.y/n)
+        raise ZeroDivisionError("vector has length zero")
+
+    def rot90(self):
+        return Vec2(self.y, -self.x)
+    
+    def rot270(self):
+        vec = self
+        for i in range(0, 2):
+            vec = vec.rot90()
+
+    def dot(self, v):
+        return self.x*v.x+self.y*v.y
+            
+    def __repr__(self):
+        return f"Vec2({self.x}, {self.y})"
+
+    def __eq__(self, vec):
+        return self.x == vec.x and self.y == vec.y
+            
+    def __add__(self, vec):
+        if isinstance(vec, Vec2):
+            return Vec2(self.x + vec.x, self.y + vec.y)
+        return Vec2(self.x + vec, self.y + vec)
+    
+    def __radd__(self, n):
+        return Vec2(self.x + n, self.y + n)
+    
+    def __sub__(self, vec):
+        if isinstance(vec, Vec2):
+            return Vec2(self.x - vec.x, self.y - vec.y)
+        return Vec2(self.x - vec, self.y - vec)
+    
+    def __mul__(self, n):
+        if isinstance(n, Vec2):
+            raise ValueError("no vector to vector multiplication")
+        return Vec2(self.x*n, self.y*n)
+    
+    def __rmul__(self, n):
+        return self*n
+    
+    def __truediv__(self, n):
+        return Vec2(self.x/n, self.y/n)
+    
+    def __getitem__(self, idx):
+        vec = [self.x, self.y]
+        if idx > 1 or idx < -2:
+            raise IndexError("vector only has two dimensions")
+        return vec[idx]
+    
+    def __setitem__(self, idx, val):
+        if idx > 1 or idx < -2:
+            raise IndexError("vector only has two dimensions")
+        if idx == -2:
+            self.x = val
+        elif idx == -1:
+            self.y = val
+        elif idx == 0:
+            self.x = val
+        elif idx == 1:
+            self.y = val
+
+
+            
+
+</script>
+
+<script type="text/python" id="__pwe_Mouse">
+class Mouse:
+    def __init__(self, canvas):
+        self.canvas = canvas
+        self.ldown = False
+        self.rdown = False
+        self.pos = [0, 0]
+        self.canvas.bind("mousedown", self.onmousedown)
+        self.canvas.bind("mouseup", self.onmouseup)
+        self.canvas.bind("mousemove", self.onmousemove)
+    
+    def onmousedown(self, event):
+        if event.button == 0:
+            self.ldown = True
+        elif event.button == 1:
+            self.rdown = True
+        self.getpos(event)
+        
+    def onmouseup(self, event):
+        if event.button == 0:
+            self.ldown = False
+        elif event.button == 1:
+            self.rdown = False
+        self.getpos(event)
+        
+    def onmousemove(self, event):
+        self.getpos(event)
+     
+    def getpos(self, event):
+        rect = self.canvas.getBoundingClientRect()
+        self.pos[0] = event.clientX - rect.left
+        self.pos[1] = event.clientY - rect.top
+</script>
+
+<script type="text/python" id="__pwe_drawing">
+import math
+from browser import console
+
+class Drawing:
+    def __init__(self, CTX):
+        self.CTX = CTX
+
+        
+    def circle(self, x, y, radius, color='black', filled=False, width=1):
+        "Draw a circle at (x,y) with given radius"
+        self.CTX.beginPath()
+        self.CTX.arc(x, y, radius, 0, math.pi * 2)
+        if (filled):
+            self.CTX.fillStyle = color
+            self.CTX.fill()
+        else:
+            self.CTX.strokeStyle = color
+            self.CTX.lineWidth = width
+            self.CTX.stroke()
+
+
+    def gradient_dot(self, x, y, inner_rad, outer_rad, colors=['#000f', '#0000'], radii=[0, 1]):
+        gradient = self.CTX.createRadialGradient(x, y, inner_rad, x, y, outer_rad)
+        for i, color in enumerate(colors):
+            gradient.addColorStop(radii[i], color)
+        
+        self.CTX.beginPath()
+        self.CTX.arc(x, y, outer_rad, 0, math.pi*2)
+        self.CTX.fillStyle = gradient
+        self.CTX.fill()
+        
+        
+    def rect(self, x, y, width, height, color):
+        self.CTX.fillStyle = color
+        self.CTX.fillRect(
+            round(x),
+            round(y),
+            round(width),
+            round(height)) 
+    
+
+    def line(self, x1, y1, x2, y2, color='black', width=1):
+        "Draw a line from (x1,y1) to (x2,y2)"
+        self.CTX.strokeStyle = color
+        self.CTX.lineWidth = width
+        self.CTX.beginPath()
+        self.CTX.moveTo(x1, y1)
+        self.CTX.lineTo(x2, y2)
+        self.CTX.stroke()
+
+
+    def text(self, text, x, y, color='black', font_size=12, font_family='Arial', 
+              centered=True, bold=False):
+        "Draw text at (x,y)"
+        self.CTX.fillStyle = color
+        self.CTX.font = f'{"bold" if bold else ""} {font_size}px {font_family}'
+        if centered: 
+            self.CTX.textAlign = 'center'
+            self.CTX.textBaseline = 'middle'
+        else:
+            self.CTX.textAlign = 'left'
+            self.CTX.textBaseline = 'alphabetic'
+        self.CTX.fillText(text, x, y)
+
+
+    def polygon(self, points, color):
+        #use CTX.fillstyle
+        self.CTX.fillStyle = color
+        self.CTX.beginPath()
+        self.CTX.moveTo(points[0][0], points[0][1])
+
+        for i in range(1, len(points)):
+            self.CTX.lineTo(points[i][0], points[i][1])
+
+        self.CTX.closePath()
+        self.CTX.fill()
+        
+            
+            
+</script>
+
+<script type="text/python" id="pythoncode">
+from Vec2 import Vec2
+from Mouse import Mouse
+from drawing import Drawing
+import math
+import random
+import time
+from browser import document, window, aio, console
+
+canvas = document.getElementById("canvas")
+CTX = document['canvas'].getContext('2d')
+WD = document['canvas'].width
+HT = document['canvas'].height
+
+Draw = Drawing(CTX)
+
+Mouse = Mouse(canvas)
+lightpoint = Vec2(Mouse.pos[0], Mouse.pos[1])
+lines = ((Vec2(0, 0), Vec2(0, HT)), (Vec2(0, HT), Vec2(WD, HT)), (Vec2(WD, HT), Vec2(WD, 0)), (Vec2(WD, 0), Vec2(0, 0)), (Vec2(100, 100), Vec2(100, HT-100)))
+
+def s_r_inter(p1, d1, p2, d2):
+    # p2+d2 are for the ray
+    if d1 == d2:
+        return
+    try:
+        #console.log(f"{d2.x}")
+        seg_T = (d2.x*(p1.y-p2.y) + d2.y*(p2.x-p1.x))/(d1.x*d2.y - d1.y*d2.x)
+        ray_T = (p1.x+d1.x*seg_T-p2.x)/d2.x
+        #console.log(f"{seg_T}, {ray_T}")
+    except ZeroDivisionError:
+        return
+    if seg_T < 0 or seg_T > 1 or ray_T < 0:
+        return
+    return p1+d1*seg_T, ray_T
+
+
+def closest_inter(p, d):
+    inter_p = lightpoint, WD*1000
+    for line in lines:
+        dir = (line[1]-line[0])
+        inter = s_r_inter(line[0], dir, p, d)
+        #console.log(f"{inter}")
+        if not inter is None:
+            if inter[1] < inter_p[1]:
+                inter_p = inter[0], inter[1]
+    return inter_p[0]
+
+
+
+def draw():
+    Draw.rect(0, 0, WD, HT, color="black")
+    #Draw.circle(lightpoint.x, lightpoint.y, 2, color="white", filled=True)
+    for line in lines:
+        Draw.line(line[0].x, line[0].y, line[1].x, line[1].y, color="white")
+    inters = []
+    for (p1, p2) in lines:
+        d = p1-lightpoint#Vec2(math.cos(math.pi*i/25), math.sin(math.pi*i/25))#(lightpoint-Vec2(WD/2, HT/2))
+        inter = closest_inter(lightpoint, d)
+        inters.append(inter)
+        Draw.line(inter.x, inter.y, lightpoint.x, lightpoint.y, color="red")
+        d = p2-lightpoint#Vec2(math.cos(math.pi*i/25), math.sin(math.pi*i/25))#(lightpoint-Vec2(WD/2, HT/2))
+        inter = closest_inter(lightpoint, d)
+        inters.append(inter)
+        Draw.line(inter.x, inter.y, lightpoint.x, lightpoint.y, color="red")
+        #Draw.circle(inter.x, inter.y, 5, color="red", filled=True)
+        #console.log(f"{inter.x}, {inter.y}")
+        #Draw.circle(WD/2, HT/2, 5, color="#0f0", filled=True)
+    #sort by angle
+    #Draw.polygon(inters, "#f66")
+  
+def update(t):
+    global lightpoint
+    lightpoint = Vec2(Mouse.pos[0], Mouse.pos[1])
+    draw()
+
+    window.requestAnimationFrame(update)
+
+
+update(0)
+            
+        
+</script>
+</body>
+</html>
