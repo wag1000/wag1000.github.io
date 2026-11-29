@@ -297,13 +297,27 @@ Draw = Drawing(CTX)
 
 Mouse = Mouse(canvas)
 lightpoint = Vec2(Mouse.pos[0], Mouse.pos[1])
-lines = ((Vec2(0, 0), Vec2(0, HT)),
+lines = [(Vec2(0, 0), Vec2(0, HT)),
          (Vec2(0, HT), Vec2(WD, HT)),
          (Vec2(WD, HT), Vec2(WD, 0)),
-         (Vec2(WD, 0), Vec2(0, 0)),
-         (Vec2(100, 100), Vec2(100, HT-100)),
-         (Vec2(100, HT-100), Vec2(WD/2, HT/2+10)),
-         (Vec2(WD/2, HT/2), Vec2(100, 100)))
+         (Vec2(WD, 0), Vec2(0, 0))]
+
+for i in range(4):
+    x_center = WD/4 + WD*(i%2)/2
+    y_center = HT/4 + HT*(i//2)/2
+    points = []
+    for k in range(4):
+        spot = Vec2(x_center, y_center)+Vec2(random.randint(-int(WD/4), int(WD/4)), random.randint(-int(WD/4), int(WD/4)))
+        #diff = Vec2(x_center, y_center)-Vec2(random.randint(-int(WD/4), int(WD/4)), random.randint(-int(WD/4), int(WD/4)))
+        points.append(spot)#, math.atan2(diff.y, diff.x)%(2*math.pi)))
+    middle = sum(points)/len(points)
+    with_a = []
+    for p in points:
+        diff = middle-p
+        with_a.append((p, math.atan2(diff.y, diff.x)))
+    with_a.sort(key=lambda x: x[1])
+    for v in range(len(with_a)):
+        lines.append((with_a[v][0], with_a[v-1][0]))
 
 def s_r_inter(p1, d1, p2, d2):
     # p2+d2 are for the ray
