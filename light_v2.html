@@ -27,7 +27,7 @@ html, body {
     align-items: center;
     height: 100%;
     margin: 0;
-    background-color: #887ecb;
+    background-color: #000000;
 
     .canvas-container {
         display: flex;
@@ -297,7 +297,13 @@ Draw = Drawing(CTX)
 
 Mouse = Mouse(canvas)
 lightpoint = Vec2(Mouse.pos[0], Mouse.pos[1])
-lines = ((Vec2(0, 0), Vec2(0, HT)), (Vec2(0, HT), Vec2(WD, HT)), (Vec2(WD, HT), Vec2(WD, 0)), (Vec2(WD, 0), Vec2(0, 0)), (Vec2(100, 100), Vec2(100, HT-100)), (Vec2(100, HT-100), Vec2(WD/2, HT/2)), (Vec2(WD/2, HT/2), Vec2(100, 100)))
+lines = ((Vec2(0, 0), Vec2(0, HT)),
+         (Vec2(0, HT), Vec2(WD, HT)),
+         (Vec2(WD, HT), Vec2(WD, 0)),
+         (Vec2(WD, 0), Vec2(0, 0)),
+         (Vec2(100, 100), Vec2(100, HT-100)),
+         (Vec2(100, HT-100), Vec2(WD/2, HT/2+10)),
+         (Vec2(WD/2, HT/2), Vec2(100, 100)))
 
 def s_r_inter(p1, d1, p2, d2):
     # p2+d2 are for the ray
@@ -340,6 +346,7 @@ def shadow(p, color):
         d = Vec2(math.cos(angle-0.0001), math.sin((angle-0.0001)%(2*math.pi)))
         inter = closest_inter(p, d)
         inters.append((inter, (angle-0.0001)%(2*math.pi)))
+        d = p2-p
         inter = closest_inter(p, d)
         angle = math.atan2(d.y, d.x)
         inters.append((inter, angle%(2*math.pi)))
@@ -351,7 +358,10 @@ def shadow(p, color):
         inters.append((inter, (angle-0.0001)%(2*math.pi)))
     #sort by angle
     inters.sort(key=lambda x: x[1])
+    # console.log(f"{[i[1] for i in inters]}")
     only_inter = [i[0] for i in inters]
+    # for i in only_inter:
+    #     Draw.circle(i.x, i.y, 5, color="red", filled=True)
     Draw.polygon(only_inter, color)
 
 
@@ -360,11 +370,11 @@ def draw():
     Draw.rect(0, 0, WD, HT, color="black")
     #Draw.circle(lightpoint.x, lightpoint.y, 2, color="white", filled=True)
     inters = []
-    shadow(lightpoint, "#fff")
-    #shadow(lightpoint+Vec2(2, 0), "#fff4")
-    #shadow(lightpoint-Vec2(2, 0), "#fff4")
-    #shadow(lightpoint+Vec2(0, 2), "#fff4")
-    #shadow(lightpoint-Vec2(0, 2), "#fff4")
+    shadow(lightpoint, "#ffff")
+    #shadow(lightpoint+Vec2(2, 0), "#fff6")
+    #shadow(lightpoint-Vec2(2, 0), "#fff6")
+    #shadow(lightpoint+Vec2(0, 2), "#fff6")
+    #shadow(lightpoint-Vec2(0, 2), "#fff6")
     for line in lines:
         Draw.line(line[0].x, line[0].y, line[1].x, line[1].y, color="white")
   
